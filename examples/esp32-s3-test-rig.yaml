@@ -1,0 +1,74 @@
+# C1001 60 GHz test rig on an ESP32-S3-WROOM-1-N16R8 board. Bench test without an EP Pro.
+# Wiring: C1001 5V -> board 5V, GND -> GND, C1001 TX -> GPIO18, C1001 RX -> GPIO17.
+substitutions:
+  name: c1001-test
+  friendly_name: C1001 Test
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+external_components:
+  - source: github://roelofkl/esphome-c1001@main
+    components: [c1001]
+
+logger:
+  level: DEBUG
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+uart:
+  id: c1001_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO18
+  baud_rate: 115200
+
+c1001:
+  uart_id: c1001_uart
+  update_interval: 3s
+  work_mode:
+    name: Radar Mode
+  restart:
+    name: Radar Restart
+  presence:
+    name: Presence
+  motion:
+    name: Motion
+  movement_state:
+    name: Movement
+  body_movement:
+    name: Body Movement
+  distance:
+    name: Distance
+  heart_rate:
+    name: Heart Rate
+  breathing_rate:
+    name: Breathing Rate
+  breathing_state:
+    name: Breathing
+  in_bed:
+    name: In Bed
+  sleep_state:
+    name: Sleep State
+  sleep_quality_score:
+    name: Sleep Quality Score
+  fall:
+    name: Fall Detected
+  static_residency:
+    name: Stationary Too Long
+  work_mode_reported:
+    name: Radar Mode Reported

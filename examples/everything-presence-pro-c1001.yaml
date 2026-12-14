@@ -1,0 +1,159 @@
+# Everything Presence Pro with the DFRobot C1001 60 GHz radar in place of the SEN0609.
+# Everything Smart Home's EP Pro firmware v1.3.3 (Wi-Fi + Bluetooth + CO2), unchanged,
+# plus the c1001 external component from this repo. Running on board revision 1.8 since Dec 2026.
+#
+# Rollback: press "Apply Update" on the device in HA. That reinstalls the stock
+# firmware for the selected variant (Wi-Fi + BLE + CO2, with SEN0609 support).
+substitutions:
+  name: "everything-presence-pro"
+  friendly_name: "Everything Presence Pro"
+  hidden_ssid: "false"
+  factory_reset_disabled: "true"
+  uart_target_output_disabled: "true"
+  uart_presence_output_disabled: "true"
+  log_level: "DEBUG"
+  device_config:
+    ethernet_enabled: false
+    co2_enabled: true
+    bluetooth_enabled: true
+    board_revision: "1.8"
+    sensor_variant: "ld2450+c1001"
+    firmware_channel: "stable"
+    model: "everything-presence-pro"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    version: recommended
+
+packages:
+  epp:
+    url: https://github.com/everythingsmarthome/everything-presence-pro
+    ref: v1.3.3
+    refresh: 1d
+    files:
+      - common/everything-presence-pro-base.yaml
+      - common/ld2450-base.yaml
+      - common/bluetooth-base.yaml
+      - common/co2-base.yaml
+      # common/sen0609-base.yaml left out: the C1001 below takes its place.
+
+external_components:
+  - source: github://roelofkl/esphome-c1001@main
+    components: [c1001]
+    refresh: 1d
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(firmware_network).publish_state("WiFi");
+            id(firmware_co2).publish_state("Enabled");
+            id(firmware_ble).publish_state("Enabled");
+
+# Kept so "Apply Update" can roll back to the stock firmware, but hidden from HA so the
+# nightly auto-update doesn't put the stock firmware back.
+update:
+  - platform: http_request
+    id: update_http_request
+    name: Firmware Update
+    internal: true
+    source: http://docs.everythingsmart.io/update/everything-presence-pro/everything-presence-pro-wifi-ble-co2-manifest.json
+
+wifi:
+  on_connect:
+    then:
+      - script.execute: control_leds
+  on_disconnect:
+    then:
+      - script.execute: control_leds
+
+esp32_improv:
+  authorizer: none
+
+improv_serial:
+
+# --- C1001 on the radar socket (same pins as the SEN0609) ---
+uart:
+  - id: uart_bus_c1001
+    tx_pin:
+      number: GPIO5
+      ignore_strapping_warning: true
+    rx_pin:
+      number: GPIO15
+      ignore_strapping_warning: true
+    rx_buffer_size: 512
+    baud_rate: 115200
+
+c1001:
+  uart_id: uart_bus_c1001
+  update_interval: 3s
+  presence:
+    # Same name and id as the SEN0609's sensor, so HA keeps the same entity and
+    # the EP Pro's occupancy and assumed-presence logic use the C1001 instead.
+    name: Static Presence
+    id: dfrobot_presence
+  motion:
+    name: 60GHz Motion
+  movement_state:
+    name: 60GHz Movement
+  body_movement:
+    name: 60GHz Body Movement
+  distance:
+    name: 60GHz Distance
+  heart_rate:
+    name: Heart Rate
+  breathing_rate:
+    name: Breathing Rate
+  breathing_state:
+    name: Breathing
+  in_bed:
+    name: In Bed
+  sleep_state:
+    name: Sleep State
+  sleep_quality_score:
+    name: Sleep Quality Score
+  sleep_duration:
+    name: Night Sleep Duration
+  light_sleep_percent:
+    name: Night Light Sleep
+  deep_sleep_percent:
+    name: Night Deep Sleep
+  wake_duration:
+    name: Night Awake Time
+  out_of_bed_duration:
+    name: Night Time Out of Bed
+  out_of_bed_count:
+    name: Night Times Out of Bed
+  turnovers:
+    name: Night Turnovers
+  night_average_heart_rate:
+    name: Night Average Heart Rate
+  night_average_breathing_rate:
+    name: Night Average Breathing Rate
+  apnea_events:
+    name: Night Breathing Pauses
+  fall:
+    name: Fall Detected
+  static_residency:
+    name: Stationary Too Long
+  work_mode:
+    name: 60GHz Radar Mode
+  work_mode_reported:
+    name: 60GHz Radar Mode Reported
+  restart:
+    name: 60GHz Radar Restart
+
+switch:
+  # The EP Pro tracking logic checks this switch; kept with the same name so the entity carries over.
+  - platform: template
+    name: Static Presence Sensor Enable
+    id: dfrobot_sensor
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
