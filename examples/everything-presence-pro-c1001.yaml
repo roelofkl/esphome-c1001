@@ -1,5 +1,5 @@
 # Everything Presence Pro with the DFRobot C1001 60 GHz radar in place of the SEN0609.
-# Everything Smart Home's EP Pro firmware v1.3.3 (Wi-Fi + Bluetooth + CO2), unchanged,
+# Everything Smart Home's EP Pro firmware v1.3.4 (Wi-Fi + Bluetooth + CO2), unchanged,
 # plus the c1001 external component from this repo. Running on board revision 1.8 since Dec 2026.
 #
 # Rollback: press "Apply Update" on the device in HA. That reinstalls the stock
@@ -30,7 +30,7 @@ esp32:
 packages:
   epp:
     url: https://github.com/everythingsmarthome/everything-presence-pro
-    ref: v1.3.3
+    ref: v1.3.4
     refresh: 1d
     files:
       - common/everything-presence-pro-base.yaml

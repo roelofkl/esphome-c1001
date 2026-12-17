@@ -9,7 +9,7 @@ It covers both of the radar's modes:
 
 You can switch modes from Home Assistant.
 
-It has been running in one EP Pro (board revision 1.8, EP Pro firmware v1.3.3) since 8 December 2026.
+It has been running in one EP Pro (board revision 1.8) since 8 December 2026: EP Pro firmware v1.3.3 at first, v1.3.4 since 17 December 2026.
 
 ## Contents
 
